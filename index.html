@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>مولّد رابط بوت واتساب من كود</title>
+  <meta name="description" content="حوّل أوامرك/أكوادك إلى رابط واتساب مباشر لرقمك مع رسالة تلقائية.">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    body { background:#0f1220; color:#e9ecff; font-family:system-ui,"Segoe UI",Tahoma,Arial; }
+    .card { background:#131732; border:1px solid #1f2344; }
+    .form-control, .form-select { background:#0f1220; border:1px solid #2a2f55; color:#e9ecff; }
+    .form-control::placeholder { color:#8ea0d6; }
+    .btn-primary { background:#5a6cff; border-color:#5a6cff; }
+    .badge-soft { background:#1f2344; color:#9fb0ff; }
+    pre { background:#0f1220; border:1px solid #2a2f55; border-radius:6px; padding:12px; white-space:pre-wrap; }
+    a { color:#9fb0ff; }
+  </style>
+</head>
+<body>
+<div class="container py-4">
+  <h1 class="h4 mb-2">مولّد رابط بوت واتساب من كود</h1>
+  <p class="small text-muted">اكتب أمرًا/كودًا، وسيُبنى لك رابط واتساب لرقمك مع رسالة تلقائية بحسب القالب.</p>
+
+  <div class="card p-3 mb-3">
+    <div class="row g-3">
+      <div class="col-md-4">
+        <label class="form-label">رقم واتساب (دولي بدون +)</label>
+        <input id="phone" class="form-control" type="tel" placeholder="9677XXXXXXXX" value="9677XXXXXXXX">
+        <div class="form-text">مثال اليمن: 9677XXXXXXXX</div>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">اختَر قالب الرسالة</label>
+        <select id="template" class="form-select">
+          <option value="auto">تلقائي من الكود</option>
+          <option value="order">طلب خدمة</option>
+          <option value="support">دعم فني</option>
+          <option value="price">استعلام أسعار</option>
+          <option value="custom">مخصص بالكامل</option>
+        </select>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">منصة (اختياري)</label>
+        <select id="platform" class="form-select">
+          <option value="">—</option>
+          <option>instagram</option>
+          <option>tiktok</option>
+          <option>youtube</option>
+          <option>snapchat</option>
+          <option>whatsapp</option>
+          <option>other</option>
+        </select>
+      </div>
+
+      <div class="col-12">
+        <label class="form-label">الكود/الأمر</label>
+        <textarea id="code" class="form-control" rows="3" placeholder="مثال: !طلب instagram متابعين 1000 https://insta/link"></textarea>
+        <div class="form-text">
+          أمثلة مدعومة:
+          <br>!طلب &lt;منصة&gt; &lt;خدمة&gt; &lt;كمية&gt; &lt;رابط&gt;
+          <br>!سعر &lt;منصة&gt; &lt;خدمة&gt;
+          <br>!دعم &lt;وصف المشكلة&gt;
+        </div>
+      </div>
+
+      <div class="col-12">
+        <label class="form-label">ملاحظات إضافية (اختياري)</label>
+        <textarea id="notes" class="form-control" rows="2" placeholder="أي تفاصيل مهمة..."></textarea>
+      </div>
+    </div>
+
+    <div class="d-flex gap-2 mt-3">
+      <button id="gen" class="btn btn-primary">توليد الرابط</button>
+      <a id="open" class="btn btn-outline-primary" href="#" target="_blank" rel="noopener">فتح واتساب</a>
+      <button id="copy" class="btn btn-outline-light">نسخ الرابط</button>
+    </div>
+
+    <div class="mt-3">
+      <span class="badge badge-soft rounded-pill">wa.me</span>
+      <span class="badge badge-soft rounded-pill">解析 تلقائي للأوامر</span>
+      <span class="badge badge-soft rounded-pill">يدعم أندرويد وPC</span>
+    </div>
+
+    <div class="mt-3">
+      <label class="form-label">الرابط الناتج</label>
+      <input id="result" class="form-control" type="text" readonly placeholder="سيظهر هنا...">
+    </div>
+  </div>
+
+  <div class="card p-3">
+    <h2 class="h6 mb-2">المعاينة</h2>
+    <pre id="preview">—</pre>
+    <p class="small text-muted">يمكنك تعديل القوالب داخل السكربت ليتناسب أسلوبك.</p>
+  </div>
+</div>
+
+<script>
+  const phoneEl = document.getElementById('phone');
+  const templateEl = document.getElementById('template');
+  const platformEl = document.getElementById('platform');
+  const codeEl = document.getElementById('code');
+  const notesEl = document.getElementById('notes');
+
+  const genBtn = document.getElementById('gen');
+  const openLink = document.getElementById('open');
+  const copyBtn = document.getElementById('copy');
+  const resultEl = document.getElementById('result');
+  const previewEl = document.getElementById('preview');
+
+  // محلل أوامر بسيط
+  function parseCommand(raw) {
+    const text = (raw || '').trim();
+    if (!text) return { type:'none' };
+    const parts = text.split(/\s+/);
+    const cmd = parts[0]?.toLowerCase() || '';
+    if (cmd === '!طلب' && parts.length >= 5) {
+      return {
+        type: 'order',
+        platform: parts[1],
+        service: parts[2],
+        qty: parts[3],
+        url: parts[4]
+      };
+    }
+    if (cmd === '!سعر') {
+      return {
+        type: 'price',
+        platform: parts[1] || '',
+        service: parts[2] || ''
+      };
+    }
+    if (cmd === '!دعم') {
+      return {
+        type: 'support',
+        issue: parts.slice(1).join(' ') || ''
+      };
+    }
+    return { type:'free', text };
+  }
+
+  function buildMessage() {
+    const t = templateEl.value;
+    const p = (platformEl.value || '').trim();
+    const notes = (notesEl.value || '').trim();
+    const parsed = parseCommand(codeEl.value);
+
+    let msg = '';
+    if (t === 'custom') {
+      msg = (codeEl.value || '').trim();
+      if (p) msg = `منصة: ${p}\n` + msg;
+    } else if (t === 'order' || parsed.type === 'order') {
+      const platform = parsed.platform || p || '—';
+      const service = parsed.service || '—';
+      const qty = parsed.qty || '—';
+      const url = parsed.url || '—';
+      msg =
+`طلب جديد:
+- المنصة: ${platform}
+- الخدمة: ${service}
+- الكمية: ${qty}
+- الرابط: ${url}
+${notes ? '- ملاحظات: ' + notes : ''}
+
+تم الإرسال عبر مُحوّل الروابط ✅`;
+    } else if (t === 'support' || parsed.type === 'support') {
+      const issue = parsed.issue || '—';
+      msg =
+`طلب دعم فني:
+- المنصة: ${p || '—'}
+- المشكلة: ${issue}
+${notes ? '- تفاصيل إضافية: ' + notes : ''}
+
+الرجاء المساعدة ✅`;
+    } else if (t === 'price' || parsed.type === 'price') {
+      msg =
+`استعلام أسعار:
+- المنصة: ${parsed.platform || p || '—'}
+- الخدمة: ${parsed.service || '—'}
+${notes ? '- تفاصيل: ' + notes : ''}
+
+أرسلوا قائمة الأسعار المناسبة ✅`;
+    } else {
+      // تلقائي من الكود أو نص حر
+      const base = (parsed.type === 'free') ? parsed.text : (codeEl.value || '').trim();
+      msg =
+`${base}
+${p ? '\nمنصة: ' + p : ''}${notes ? '\nملاحظات: ' + notes : ''}
+
+تم الإرسال ✅`;
+    }
+
+    previewEl.textContent = msg;
+    return msg;
+  }
+
+  function buildWaLink() {
+    const phone = (phoneEl.value || '').replace(/\D/g, '');
+    if (!phone) {
+      alert('أدخل رقم واتساب بصيغة دولية بدون +');
+      return null;
+    }
+    const msg = buildMessage();
+    const wa = `https://wa.me/${phone}?text=${encodeURIComponent(msg)}`;
+    return wa;
+  }
+
+  genBtn.addEventListener('click', () => {
+    const wa = buildWaLink();
+    if (!wa) return;
+    resultEl.value = wa;
+    openLink.href = wa;
+  });
+
+  copyBtn.addEventListener('click', async () => {
+    const val = resultEl.value;
+    if (!val) return alert('ولّد الرابط أولاً.');
+    try {
+      await navigator.clipboard.writeText(val);
+      copyBtn.textContent = 'تم النسخ ✅';
+      setTimeout(() => copyBtn.textContent = 'نسخ الرابط', 1200);
+    } catch {
+      alert('انسخ الرابط يدويًا.');
+    }
+  });
+</script>
+</body>
+</html>
